@@ -209,6 +209,11 @@ def main():
         default="fmvcg",
         help="Ablation flags f m v c g. Custom builds use separate directories.",
     )
+    p.add_argument(
+        "--pair",
+        action="store_true",
+        help="Experimental E12 paired depthwise kernel, fmvcg only",
+    )
     p.add_argument("--trtexec", default="/usr/src/tensorrt/bin/trtexec")
     p.add_argument(
         "--timing-cache",
@@ -219,11 +224,22 @@ def main():
     if not __debug__ or not a.modes or not set(a.modes) <= set("fmvcg"):
         p.error("Use normal Python with valid modes")
     model, rules = generate(a.size, a.modes)
-    folder = root / "engines" / ("e11_" + a.modes + "_" + a.size)
+    variant = "e11"
+    if a.pair:
+        if a.modes != "fmvcg":
+            p.error("Pair requires E11 fmvcg")
+        from e12.merge import merge
+
+        merge(model)
+        rules = rules.replace("E08/mul_blocks_0:fp16", "E12/Twin:fp16").replace(
+            "E08/add_blocks_0:fp16,", ""
+        )
+        variant = "e12"
+    folder = root / "engines" / (variant + "_" + a.modes + "_" + a.size)
     folder.parent.mkdir(exist_ok=True)
     if folder.exists():
         p.error("Output exists. Retain it and build into a fresh tree.")
-    lib = root / "e11/liblocal.so"
+    lib = root / ("e12/pair.so" if a.pair else "e11/liblocal.so")
     with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
         d = Path(tmp)
         graph = d / "model.onnx"

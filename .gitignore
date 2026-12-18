@@ -20,3 +20,9 @@
 !/e11/*.hpp
 !/e11/*.md
 !/e11/Makefile
+
+!/e12/
+!/e12/*.py
+!/e12/*.cu
+!/e12/*.md
+!/e12/Makefile

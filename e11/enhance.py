@@ -19,6 +19,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("output", type=Path, help="new output directory")
     p.add_argument("images", type=Path, nargs="+")
+    p.add_argument(
+        "--pair", action="store_true", help="Use the separate paired depthwise engine"
+    )
     p.add_argument("--serial", action="store_true", help="no lookahead")
     p.add_argument("--decoder", choices=["auto", "cv", "pinned", "nv"], default="auto")
     p.add_argument("--warmup", type=int, default=15)
@@ -72,8 +75,12 @@ def main():
         a.decoder = "pinned" if compatible else "cv"
     w, h = sizes.pop()
     here = Path(__file__).resolve().parent
-    folder = here.parent / "engines" / f"e11_{a.modes}_{h}x{w}"
-    engine, lib = folder / "model.engine", here / "liblocal.so"
+    variant = "e12" if a.pair else "e11"
+    folder = here.parent / "engines" / f"{variant}_{a.modes}_{h}x{w}"
+    engine, lib = (
+        folder / "model.engine",
+        (here.parent / "e12/pair.so" if a.pair else here / "liblocal.so"),
+    )
     receipt = json.loads((folder / "build.json").read_text())
     if (
         receipt["modes"] != a.modes
@@ -82,7 +89,10 @@ def main():
     ):
         p.error("Engine or plugin differs from build record")
     a.output.resolve().parent.mkdir(parents=True, exist_ok=True)
-    print(f"E11 {h}x{w} decoder={a.decoder} overlap={not a.serial}", flush=True)
+    print(
+        f"{variant.upper()} {h}x{w} decoder={a.decoder} overlap={not a.serial}",
+        flush=True,
+    )
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as f:
         f.write("".join(str(v) + "\n" for v in files))
         f.flush()
