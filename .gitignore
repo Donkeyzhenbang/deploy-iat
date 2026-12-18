@@ -1,0 +1,14 @@
+# Source-only repository. Explicitly allow files reviewed for deployment.
+*
+!/.gitignore
+!/README.md
+!/Makefile
+!/enhance.py
+!/source/
+!/source/*.cu
+!/source/*.hpp
+!/source/*.cuh
+!/frge.py
+!/fuse_position.py
+!/precision.py
+!/build_engine.py
