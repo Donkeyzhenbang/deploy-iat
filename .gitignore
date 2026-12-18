@@ -12,3 +12,11 @@
 !/fuse_position.py
 !/precision.py
 !/build_engine.py
+
+!/e11/
+!/e11/*.py
+!/e11/*.cu
+!/e11/*.cuh
+!/e11/*.hpp
+!/e11/*.md
+!/e11/Makefile
